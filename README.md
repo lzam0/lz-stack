@@ -19,21 +19,40 @@ AI providers, not a team with a model council.
 everywhere: how I like work done, git rules (no AI attribution in commits or
 PRs), and when to ask first (risky changes, anything that costs money).
 
-## The flow
+## How it works
 
 ```mermaid
-flowchart LR
-    A([build X]) --> B{big or risky?}
-    B -->|yes| P[plan] --> OK{{my OK}} --> C
-    B -->|no| C[build + tests]
-    C --> D[prove: checks, localhost]
-    D --> E[second opinion<br/>from the other provider]
-    E -->|real bugs| C
-    E -->|clean| F[commit]
-    F --> G[ship: PR into the branch<br/>the work came from]
-    G --> H[watch checks + previews,<br/>fix real failures]
-    H --> I{{my OK}} --> J([merge])
+flowchart TD
+    A["💬 <b>You ask</b><br/>“Build a sign-up page”"]
+    B["📝 <b>AI plans</b><br/>big changes only — you say OK"]
+    C["🔨 <b>AI builds and tests it</b>"]
+    D["🔍 <b>The other AI checks the work</b>"]
+    E["📬 <b>You say “ship it”</b><br/>you get a link to try it out"]
+    F["✅ <b>You say “merge it”</b><br/>the change goes live"]
+
+    A --> B --> C --> D --> E --> F
+    D -. "found a problem" .-> C
+
+    classDef you fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef ai fill:#f1f5f9,stroke:#94a3b8,color:#0f172a
+    class A,E,F you
+    class B,C,D ai
 ```
+
+Blue steps are you. Grey steps are the AI.
+
+1. **You ask** for a change in Claude Code or Codex, in plain words.
+2. **The AI plans.** For anything big or risky, it shows you a short plan
+   first and waits for your OK. Small fixes skip this.
+3. **It builds and tests the change**, and opens the app to check it looks
+   right on a phone and on a desktop.
+4. **The other AI checks the work.** If Claude built it, Codex reviews it,
+   and the other way round. Anything wrong goes back to step 3.
+5. **"Ship it"** puts the change up for review as a *pull request*: a
+   proposed change that isn't live yet. You get a preview link to try it.
+6. **"Merge it"** makes it official.
+
+### Under the hood
 
 Run it from either tool. The reviewer is always whichever provider you aren't
 using. In [T3 Code](https://github.com/pingdotgg/t3code) the review goes to
