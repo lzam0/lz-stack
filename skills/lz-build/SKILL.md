@@ -37,6 +37,10 @@ Wait for an OK before writing code.
 - Work on a branch named for the change (`feat/...`, `fix/...`), in a git
   worktree if the user asks or the main checkout has other work in progress.
   Work on `main` only if the user says so.
+- Branch from the branch the user is on (it may be `prototype` or `dev`, not
+  `main`), and record it so `ship` knows where the work goes back to:
+  `git config branch.<new-branch>.lzbase <base>`. Tell the user which branch
+  you started from.
 - Follow the patterns already in the repo and reuse its helpers. Make the
   smallest change. Say why before adding a dependency.
 - Write tests for logic you add or change (pure functions, API handlers, data
@@ -64,4 +68,5 @@ before committing.
 - Commit with a short, imperative, plain-English subject and no AI
   attribution.
 - Report in a few lines: what changed, proof (checks and results), review
-  outcome, anything not verified, and the next step. Offer `ship`.
+  outcome, anything not verified, and the next step. Offer `ship` to open a
+  PR.

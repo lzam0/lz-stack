@@ -13,7 +13,7 @@ AI providers, not a team with a model council.
 | "second opinion" | [`second-opinion`](skills/second-opinion/SKILL.md) | The other provider reviews the change (Codex reviews Claude, Claude reviews Codex), in a loop until clean |
 | "catch me up" | [`catch-up`](skills/catch-up/SKILL.md) | Where an old project stands, what changed, and what to do next |
 | "set up agents", "write AGENTS.md" | [`agent-docs`](skills/agent-docs/SKILL.md) | Writes a project's `AGENTS.md`, plus a `CLAUDE.md` that imports it |
-| "ship it", "push to main", "open a PR" | [`ship`](skills/ship/SKILL.md) | Pushes to main or opens a PR, then checks the deploy |
+| "ship it", "open a PR", "merge it" | [`ship`](skills/ship/SKILL.md) | Opens a PR back to the branch the work came from (`main`, `prototype`, ...), watches checks and preview deploys (Vercel, Railway, Render, ...), fixes real failures, and merges when told |
 
 [`global/AGENTS.md`](global/AGENTS.md) holds the rules that apply
 everywhere: how I like work done, git rules (no AI attribution in commits or
@@ -30,7 +30,9 @@ flowchart LR
     D --> E[second opinion<br/>from the other provider]
     E -->|real bugs| C
     E -->|clean| F[commit]
-    F --> G([ship])
+    F --> G[ship: PR into the branch<br/>the work came from]
+    G --> H[watch checks + previews,<br/>fix real failures]
+    H --> I{{my OK}} --> J([merge])
 ```
 
 Run it from either tool. The reviewer is always whichever provider you aren't
