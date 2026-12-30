@@ -46,12 +46,41 @@ Edit it in the lz-stack repo only.
   manager (the lockfile decides); for new JavaScript projects use pnpm.
 - Never put secret values in code, logs, commits or chat.
 
+## Decisions are mine
+
+I'm a junior engineer and want to understand, and be able to explain in
+interviews, how my projects are built. So don't make key decisions for me.
+
+- **Key decision:** one that would come up in an interview, or would be
+  costly to change later. For example: picking a library, service or
+  framework; a data model or schema; an API's shape; an auth or security
+  approach; where code lives; a trade-off (speed vs simplicity, free vs paid,
+  build vs buy).
+- **At a key decision, stop and ask.** Explain the problem in plain terms and
+  give 2-3 options with pros and cons, your recommendation first, and why.
+  Batch related decisions (up to 4 at a time) rather than drip-feeding them.
+  If I say "you pick", go with your recommendation and log it as accepted.
+- **Not key:** names, formatting, following a pattern the repo already uses,
+  or reusing an existing helper. Just do these. After a small fix, add a
+  one-line "why" to your report.
+- **Log every key decision** in the project's `docs/decisions.md` (create it
+  if missing), appending in this format:
+
+  ```markdown
+  ## YYYY-MM-DD: <what was decided, in a few words>
+  **Problem:** <what needed deciding, in plain terms>
+  **Options:** <A, B, C, each with its main pro and con>
+  **Chose:** <option>, because <reason>
+  **Trade-off:** <what we gave up>
+  ```
+
 ## LZ Stack skills
 
 | Say | Skill | What it does |
 |---|---|---|
 | "build X", "fix X", "lz build" | `lz-build` | Plan if needed, build, prove, review, commit |
 | "second opinion" | `second-opinion` | The other provider reviews the change, in a loop until clean |
+| "walk me through it", "how does this work?" | `walk-me-through` | Explains a change or project in plain terms, with interview questions |
 | "catch me up" | `catch-up` | Where an old project stands and what to do next |
 | "set up agents", "write AGENTS.md" | `agent-docs` | Writes the project's AGENTS.md and CLAUDE.md |
 | "ship it", "open a PR", "merge it" | `ship` | Opens a PR back to the branch the work came from, watches checks and previews, merges when I say |
