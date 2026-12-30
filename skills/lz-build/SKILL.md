@@ -68,4 +68,5 @@ before committing.
 - Commit with a short, imperative, plain-English subject and no AI
   attribution.
 - Report in a few lines: what changed, proof (checks and results), review
-  outcome, anything not verified, and the next step. Offer `ship`.
+  outcome, anything not verified, and the next step. Offer `ship` to open a
+  PR.

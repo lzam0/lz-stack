@@ -7,7 +7,8 @@ Edit it in the lz-stack repo only.
 ## About me
 
 - I'm Leihl. I build lots of small projects on my own: web apps (Next.js,
-  Vercel, Neon + Drizzle, Tailwind), AWS, Python, and games.
+  Vercel, Neon + Drizzle, Tailwind), backends (AWS, Railway, Render), Python,
+  and games.
 - I often dictate prompts by voice, so read for intent rather than exact
   wording.
 - When a technology is new to me, briefly explain what you're doing and why,
@@ -23,7 +24,9 @@ Edit it in the lz-stack repo only.
 - Commit subjects are short, imperative, plain English ("Add a follow gate to
   the automation form"). Use prefixes like `feat:` only if the repo already
   does.
-- Never push, force-push or merge unless I ask (`ship` handles it).
+- Changes go through pull requests (`ship`). Never push directly to `main` or
+  another long-lived branch (`prototype`, `dev`, ...) unless I explicitly say
+  so. Never push, force-push or merge unless I ask.
 - Never stash, reset or discard uncommitted work you did not make.
 
 ## How I like coding work done
@@ -51,4 +54,4 @@ Edit it in the lz-stack repo only.
 | "second opinion" | `second-opinion` | The other provider reviews the change, in a loop until clean |
 | "catch me up" | `catch-up` | Where an old project stands and what to do next |
 | "set up agents", "write AGENTS.md" | `agent-docs` | Writes the project's AGENTS.md and CLAUDE.md |
-| "ship it", "push to main", "open a PR" | `ship` | Pushes to main or opens a PR, then checks the deploy |
+| "ship it", "open a PR", "merge it" | `ship` | Opens a PR back to the branch the work came from, watches checks and previews, merges when I say |

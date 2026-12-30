@@ -1,56 +1,89 @@
 ---
 name: ship
-description: Push finished work back to the branch it came from (main, prototype, dev...), either directly or as a pull request, then check the deploy. Use when the user says "ship it", "push it", "push to main", "merge this" or "open a PR".
+description: Open a pull request back to the branch the work came from (main, prototype, dev...), watch its checks and preview deploys, fix real failures, and merge when asked. Use when the user says "ship it", "open a PR", "push it", or "merge it".
 ---
 
 # Ship
 
+Every change goes through a pull request. Push directly to `main` or any
+other long-lived branch only when the user explicitly says so in this request
+("push straight to main"), or when the repo has no GitHub remote.
+
 ## 1. Ready check
 
-- The change is committed. Unrelated changes are left out.
+- The change is committed on a task branch (`feat/...`, `fix/...`). If the
+  work is sitting on a long-lived branch, move it to a new task branch first.
+  Leave unrelated changes out.
 - The checks pass on the final commit.
 
 ## 2. Find the target branch
 
-Work ships back to the branch it started from, which is not always `main`.
+The PR goes back to the branch the work started from, which is not always
+`main`.
 
-- **The user named a branch** ("push to main", "ship to prototype"): use it.
-- **On a task branch** (`feat/...`, `fix/...`): use the base recorded when it
-  was created: `git config branch.<branch>.lzbase`. If none is recorded, find
-  the long-lived branches (`main`, `prototype`, `dev`, ...) and pick the one
-  whose `git merge-base` with this branch is newest. If more than one fits,
-  ask, with your best guess first.
-- **On a long-lived branch itself** (working directly on `prototype`):
-  "ship it" means push that branch to its remote. Nothing gets merged.
+- **The user named one** ("PR into prototype"): use it.
+- **Recorded base:** `git config branch.<branch>.lzbase` (set by `lz-build`).
+- **Otherwise:** find the long-lived branches (`main`, `prototype`, `dev`, ...)
+  and pick the one whose `git merge-base` with this branch is newest. If more
+  than one fits, ask, with your best guess first.
 
-Never merge one long-lived branch into another (`prototype` into `main`)
-unless the user names both branches. Say the target out loud before acting:
-"Merging `feat/x` into `prototype` and pushing."
+Never open a PR from one long-lived branch into another (`prototype` into
+`main`) unless the user names both. State the target before acting: "Opening
+a PR from `feat/x` into `prototype`."
 
-## 3. Sync with the target
+## 3. Open the PR
 
-`git fetch`. If the target has moved on, rebase onto it (or merge, if that's
-what the repo does) and re-run the checks.
+1. `git fetch`. If the target moved on, rebase onto it and re-run the checks.
+2. Push the task branch (`--force-with-lease` only if you rebased it).
+3. If a PR for this branch already exists, update it. Otherwise open a real
+   one (not a draft): `gh pr create --base <target>`.
+   - **Title:** short, imperative, plain English, about why it matters.
+   - **Description:** the problem in plain words first, then the fix in a
+     line or two, then "How I tested it". No list of every file changed.
+   - No AI attribution. Check the title and description for secrets.
 
-## 4. Pick the path
+## 4. Watch checks and deploys
 
-- **Merge and push:** when the user asks for it, or the repo is solo with no
-  branch protection and the user said "ship it". Merge the task branch into
-  the target, push the target, then offer to delete the task branch and its
-  worktree.
-- **Pull request:** when the user asks for one, the repo has collaborators,
-  or the target is protected. Open a real PR (not a draft) against the
-  target with `gh pr create --base <target>`:
-  - Title: a short, imperative, plain-English description of why it matters.
-  - Description: the problem in plain words first, then the fix in a line or
-    two, then "How I tested it". No list of every file changed.
+- **In T3 Code:** handle anything already failing, then call
+  `watch_pull_request` and end your turn. Call `unwatch_pull_request` before
+  asking the user anything or handing back.
+- **Elsewhere:** `gh pr checks <pr> --watch --fail-fast`. Never write your own
+  sleep loop.
 
-Never force-push `main` or any other long-lived branch. Use
-`--force-with-lease` only on this task's own branch after a rebase. No AI attribution in commits, PR titles or
-descriptions. Check everything you post for secrets.
+Deploy platforms (Vercel, Railway, Render, Netlify, ...) report to GitHub as
+checks, deployments or bot comments. Read them all:
 
-## 5. After pushing
+- `gh pr checks <pr>` for checks and their links
+- `gh api repos/<owner>/<repo>/deployments?sha=<head-sha>`, then each
+  deployment's `statuses`, for preview URLs (`environment_url`)
+- bot comments on the PR for preview links
 
-If the repo deploys (Vercel, GitHub Actions), report the status when you can
-see it (`gh pr checks`, `gh run list`, or the Vercel tools). Give the
-commit or PR link.
+When something fails, find out why before changing code. Use the failing
+check's logs (`gh run view <id> --log-failed` for GitHub Actions), or the
+platform's own CLI or tools if you have them (`vercel`, `railway`, `render`).
+Separate real failures from flakes. Fix real ones on the task branch, prove
+the fix, push, and keep watching. If the fixes start growing the PR a lot,
+stop and ask.
+
+When everything is green, report:
+
+- PR link
+- each check, and whether it passed
+- preview URLs for every platform
+- anything you fixed along the way
+
+Then offer to merge.
+
+## 5. Merge (only when the user says "merge it")
+
+- The checks are green on the latest commit, no review is requesting
+  changes, and the branch is up to date with the target. If it's behind,
+  rebase, re-run the checks and watch again.
+- Merge with the method the repo uses (`gh pr merge --squash`, `--merge` or
+  `--rebase`; match recent history). Never use `--admin` or bypass branch
+  protection.
+- Afterwards, check out the target and pull, then offer to delete the task
+  branch and its worktree. Report the merge commit, plus the production
+  deploy status if the target deploys.
+
+Never force-push a long-lived branch.
