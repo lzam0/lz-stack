@@ -26,11 +26,17 @@ payments, migrations, infrastructure, deploys or paid services. Show in chat:
 - **Not doing:** what's out of scope this time.
 - **Files:** what changes, and what's new.
 - **Risks:** auth, user data, secrets, cost, breaking changes.
+- **Decisions for you:** every key decision this change needs (see "Decisions
+  are mine" in the global instructions), each with 2-3 options, pros and
+  cons, and your recommendation first.
 - **Proof:** how each goal will be proven: a test, a command, or "open
   localhost at phone width and check X".
 
-Ask only what the code can't answer, with your recommended option first.
-Wait for an OK before writing code.
+Ask only what the code can't answer. Wait for the user's choices and OK
+before writing code, then log each decision in `docs/decisions.md`.
+
+Even a change too small for a full plan gets a question if it involves a key
+decision.
 
 ## 3. Build
 
@@ -48,6 +54,8 @@ Wait for an OK before writing code.
   it.
 - When you add a value to an enum, status or union, update every place that
   switches on it, filters by it or displays it.
+- If a key decision comes up mid-build that the plan didn't cover, stop and
+  ask before going further. Don't pick quietly and mention it afterwards.
 
 ## 4. Prove
 
@@ -67,6 +75,13 @@ before committing.
 
 - Commit with a short, imperative, plain-English subject and no AI
   attribution.
-- Report in a few lines: what changed, proof (checks and results), review
-  outcome, anything not verified, and the next step. Offer `ship` to open a
-  PR.
+- Commit `docs/decisions.md` with the change it belongs to.
+- Report in a few lines:
+  - what changed, and why it was done this way, in plain terms
+  - proof (checks and their results)
+  - review outcome
+  - decisions logged
+  - anything not verified
+  - the next step
+
+  Offer `walk-me-through` for anything non-trivial, and `ship` to open a PR.

@@ -11,6 +11,7 @@ AI providers, not a team with a model council.
 |---|---|---|
 | "build X", "fix X", "lz build" | [`lz-build`](skills/lz-build/SKILL.md) | Plans if the change is big or risky, builds it with tests, proves it, gets a second opinion, commits |
 | "second opinion" | [`second-opinion`](skills/second-opinion/SKILL.md) | The other provider reviews the change (Codex reviews Claude, Claude reviews Codex), in a loop until clean |
+| "walk me through it" | [`walk-me-through`](skills/walk-me-through/SKILL.md) | Explains a change or project in plain terms: how it works, why it's built that way, and interview questions about it |
 | "catch me up" | [`catch-up`](skills/catch-up/SKILL.md) | Where an old project stands, what changed, and what to do next |
 | "set up agents", "write AGENTS.md" | [`agent-docs`](skills/agent-docs/SKILL.md) | Writes a project's `AGENTS.md`, plus a `CLAUDE.md` that imports it |
 | "ship it", "open a PR", "merge it" | [`ship`](skills/ship/SKILL.md) | Opens a PR back to the branch the work came from (`main`, `prototype`, ...), watches checks and preview deploys (Vercel, Railway, Render, ...), fixes real failures, and merges when told |
@@ -19,12 +20,19 @@ AI providers, not a team with a model council.
 everywhere: how I like work done, git rules (no AI attribution in commits or
 PRs), and when to ask first (risky changes, anything that costs money).
 
+**Decisions stay mine.** I'm a junior engineer, and I want to understand and
+explain how my projects are built. At every key decision (a library, data
+model, API shape, auth approach or trade-off) the AI stops, shows me the
+options with pros and cons, and I pick. Each choice is logged in the
+project's `docs/decisions.md`, which doubles as interview prep for "tell me
+about a technical decision you made".
+
 ## How it works
 
 ```mermaid
 flowchart TD
     A["💬 <b>You ask</b><br/>“Build a sign-up page”"]
-    B["📝 <b>AI plans</b><br/>big changes only — you say OK"]
+    B["📝 <b>AI plans</b><br/>you make the key decisions"]
     C["🔨 <b>AI builds and tests it</b>"]
     D["🔍 <b>The other AI checks the work</b>"]
     E["📬 <b>You say “ship it”</b><br/>you get a link to try it out"]
@@ -43,7 +51,9 @@ Blue steps are you. Grey steps are the AI.
 
 1. **You ask** for a change in Claude Code or Codex, in plain words.
 2. **The AI plans.** For anything big or risky, it shows you a short plan
-   first and waits for your OK. Small fixes skip this.
+   first and waits for your OK. Whenever there's a real choice to make (a
+   library, how data is stored, a trade-off), it explains the options and
+   you pick. Small fixes skip this.
 3. **It builds and tests the change**, and opens the app to check it looks
    right on a phone and on a desktop.
 4. **The other AI checks the work.** If Claude built it, Codex reviews it,
