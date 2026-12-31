@@ -82,5 +82,6 @@ interviews, how my projects are built. So don't make key decisions for me.
 | "second opinion" | `second-opinion` | The other provider reviews the change, in a loop until clean |
 | "walk me through it", "how does this work?" | `walk-me-through` | Explains a change or project in plain terms, with interview questions |
 | "catch me up" | `catch-up` | Where an old project stands and what to do next |
+| "settle chats", "which chat should I use?" | `settle-chats` | Settles finished T3 chats and opens new ones for what's next |
 | "set up agents", "write AGENTS.md" | `agent-docs` | Writes the project's AGENTS.md and CLAUDE.md |
 | "ship it", "open a PR", "merge it" | `ship` | Opens a PR back to the branch the work came from, watches checks and previews, merges when I say |

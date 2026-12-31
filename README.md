@@ -13,6 +13,7 @@ AI providers, not a team with a model council.
 | "second opinion" | [`second-opinion`](skills/second-opinion/SKILL.md) | The other provider reviews the change (Codex reviews Claude, Claude reviews Codex), in a loop until clean |
 | "walk me through it" | [`walk-me-through`](skills/walk-me-through/SKILL.md) | Explains a change or project in plain terms: how it works, why it's built that way, and interview questions about it |
 | "catch me up" | [`catch-up`](skills/catch-up/SKILL.md) | Where an old project stands, what changed, and what to do next |
+| "settle chats", "which chat should I use?" | [`settle-chats`](skills/settle-chats/SKILL.md) | Reads every open T3 Code chat, settles the finished ones, and opens one new chat per next task with a self-contained brief |
 | "set up agents", "write AGENTS.md" | [`agent-docs`](skills/agent-docs/SKILL.md) | Writes a project's `AGENTS.md`, plus a `CLAUDE.md` that imports it |
 | "ship it", "open a PR", "merge it" | [`ship`](skills/ship/SKILL.md) | Opens a PR back to the branch the work came from (`main`, `prototype`, ...), watches checks and preview deploys (Vercel, Railway, Render, ...), fixes real failures, and merges when told |
 
