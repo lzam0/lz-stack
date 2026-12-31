@@ -105,19 +105,31 @@ PY
 }
 
 hook_settings() {  # $1 = add | remove: register the guard as a PreToolUse hook
-  $PY -I - "$SETTINGS" "$1" "$PY" <<'PY'
-import json, os, sys
-path, action, py = sys.argv[1:4]
-cmd = py + ' -I "$HOME/.claude/hooks/destructive-guard.py"'
+  # The hook runs in whatever project Claude Code is in. `uv run` would pick up
+  # that project's .venv, so run it from $HOME instead; the guard reads the real
+  # working directory from the hook payload.
+  local hook_py="$PY" guard_ref
+  [ "$PY" = "uv run --no-project python" ] && hook_py='uv run --no-project --directory "$HOME" python'
+  if [ "$CLAUDE_DIR" = "$HOME/.claude" ]; then
+    guard_ref='$HOME/.claude/hooks/destructive-guard.py'
+  else
+    guard_ref="$CLAUDE_DIR/hooks/destructive-guard.py"
+  fi
+  # Passed through the environment: Git Bash rewrites path-like arguments.
+  LZ_HOOK_CMD="$hook_py -I \"$guard_ref\"" $PY -I - "$SETTINGS" "$1" <<'PY'
+import json, os, re, sys
+path, action = sys.argv[1:3]
+cmd = os.environ["LZ_HOOK_CMD"]
 data = {}
 if os.path.exists(path):
     raw = open(path, encoding="utf-8").read()
     data = json.loads(raw) if raw.strip() else {}
 pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
-def is_guard(entry):
-    return any("destructive-guard" in h.get("command", "") for h in entry.get("hooks", []))
+ours = re.compile(r'[/\\]hooks[/\\]destructive-guard\.py"?\s*$')
+def is_ours(h):  # only the hook this installer manages, not similarly named ones
+    return bool(ours.search(h.get("command", "")))
 if action == "add":
-    guards = [h for e in pre for h in e.get("hooks", []) if "destructive-guard" in h.get("command", "")]
+    guards = [h for e in pre if e.get("matcher") == "Bash" for h in e.get("hooks", []) if is_ours(h)]
     if guards and all(h["command"] == cmd for h in guards):
         print("  ok      guard hook already registered"); sys.exit(0)
     if guards:  # registered earlier with another Python command: fix it in place
@@ -128,7 +140,12 @@ if action == "add":
         pre.append({"matcher": "Bash", "hooks": [{"type": "command", "command": cmd, "timeout": 10}]})
         print("  added   guard hook to settings.json")
 else:
-    data["hooks"]["PreToolUse"] = [e for e in pre if not is_guard(e)]
+    kept = []
+    for e in pre:  # drop only our hook; keep other hooks sharing the entry
+        hooks = [h for h in e.get("hooks", []) if not is_ours(h)]
+        if hooks or not e.get("hooks"):
+            kept.append({**e, "hooks": hooks} if "hooks" in e else e)
+    data["hooks"]["PreToolUse"] = kept
     print("  removed guard hook from settings.json")
 os.makedirs(os.path.dirname(path), exist_ok=True)
 with open(path, "w", encoding="utf-8", newline="\n") as f:
