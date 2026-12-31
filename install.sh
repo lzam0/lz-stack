@@ -29,7 +29,40 @@ for arg in "$@"; do
   esac
 done
 
-command -v python3 >/dev/null || { echo "python3 is required." >&2; exit 1; }
+# Find a Python that actually runs. On Windows, `python3` and `python` can be
+# Microsoft Store placeholders that exist but only print "Python was not found",
+# so each candidate is run, not just looked up.
+find_python() {
+  local cand
+  for cand in "python3" "python" "py -3" "uv run --no-project python"; do
+    # shellcheck disable=SC2086  # word splitting is intended ("py -3")
+    if $cand -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+      PY="$cand"; return 0
+    fi
+  done
+  return 1
+}
+find_python || {
+  echo "A working Python 3.8+ is required. Install one (for example with" >&2
+  echo "'uv python install') so that python3, python, py -3 or uv works." >&2
+  exit 1
+}
+
+# On Windows (Git Bash), `ln -s` silently makes a copy unless told otherwise.
+# Ask for real symlinks, and stop with a clear message if Windows won't allow them.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    export MSYS=winsymlinks:nativestrict CYGWIN=winsymlinks:nativestrict
+    probe="$(mktemp -d)"
+    if [ "$MODE" = "install" ] && ! ln -s "$probe" "$probe/link" 2>/dev/null; then
+      rm -rf "$probe"
+      echo "Windows isn't allowing symlinks. Turn on Developer Mode" >&2
+      echo "(Settings > System > For developers), then run this again." >&2
+      exit 1
+    fi
+    rm -rf "$probe"
+    ;;
+esac
 
 backup() {  # move $1 into the backup folder, keeping its path under $HOME
   local rel="${1#"$HOME"/}"
@@ -56,43 +89,49 @@ unlink_ours() {  # remove $1 only if it is a link into this repo
 }
 
 claude_md() {  # $1 = add | remove: manage the import block in CLAUDE.md
-  python3 -I - "$CLAUDE_DIR/CLAUDE.md" "$1" "$REPO/global/AGENTS.md" "$HOME" "$BEGIN" "$END" <<'PY'
+  $PY -I - "$CLAUDE_DIR/CLAUDE.md" "$1" "$REPO/global/AGENTS.md" "$HOME" "$BEGIN" "$END" <<'PY'
 import os, re, sys
 path, action, target, home, begin, end = sys.argv[1:]
-text = open(path).read() if os.path.exists(path) else ""
+text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
 text = re.sub(re.escape(begin) + r".*?" + re.escape(end) + r"\n?", "", text, flags=re.S)
 if action == "add":
     shown = "~" + target[len(home):] if target.startswith(home + "/") else target
     block = f"{begin}\n@{shown}\n{end}\n"
     text = (text.rstrip("\n") + "\n\n" if text.strip() else "") + block
 os.makedirs(os.path.dirname(path), exist_ok=True)
-open(path, "w").write(text)
+open(path, "w", encoding="utf-8", newline="\n").write(text)
 print(f"  {'updated' if action == 'add' else 'cleaned'} {path}")
 PY
 }
 
 hook_settings() {  # $1 = add | remove: register the guard as a PreToolUse hook
-  python3 -I - "$SETTINGS" "$1" <<'PY'
+  $PY -I - "$SETTINGS" "$1" "$PY" <<'PY'
 import json, os, sys
-path, action = sys.argv[1], sys.argv[2]
-cmd = 'python3 -I "$HOME/.claude/hooks/destructive-guard.py"'
+path, action, py = sys.argv[1:4]
+cmd = py + ' -I "$HOME/.claude/hooks/destructive-guard.py"'
 data = {}
 if os.path.exists(path):
-    raw = open(path).read()
+    raw = open(path, encoding="utf-8").read()
     data = json.loads(raw) if raw.strip() else {}
 pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
 def is_guard(entry):
     return any("destructive-guard" in h.get("command", "") for h in entry.get("hooks", []))
 if action == "add":
-    if any(is_guard(e) for e in pre):
+    guards = [h for e in pre for h in e.get("hooks", []) if "destructive-guard" in h.get("command", "")]
+    if guards and all(h["command"] == cmd for h in guards):
         print("  ok      guard hook already registered"); sys.exit(0)
-    pre.append({"matcher": "Bash", "hooks": [{"type": "command", "command": cmd, "timeout": 10}]})
-    print("  added   guard hook to settings.json")
+    if guards:  # registered earlier with another Python command: fix it in place
+        for h in guards:
+            h["command"] = cmd
+        print("  updated guard hook command in settings.json")
+    else:
+        pre.append({"matcher": "Bash", "hooks": [{"type": "command", "command": cmd, "timeout": 10}]})
+        print("  added   guard hook to settings.json")
 else:
     data["hooks"]["PreToolUse"] = [e for e in pre if not is_guard(e)]
     print("  removed guard hook from settings.json")
 os.makedirs(os.path.dirname(path), exist_ok=True)
-with open(path, "w") as f:
+with open(path, "w", encoding="utf-8", newline="\n") as f:
     json.dump(data, f, indent=2, ensure_ascii=False)
     f.write("\n")
 PY
