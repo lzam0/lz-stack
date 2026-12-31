@@ -105,31 +105,35 @@ PY
 }
 
 hook_settings() {  # $1 = add | remove: register the guard as a PreToolUse hook
-  # The hook runs in whatever project Claude Code is in. `uv run` would pick up
-  # that project's .venv, so run it from $HOME instead; the guard reads the real
-  # working directory from the hook payload.
-  local hook_py="$PY" guard_ref
-  [ "$PY" = "uv run --no-project python" ] && hook_py='uv run --no-project --directory "$HOME" python'
+  # The hook runs in whatever project Claude Code is in, where `uv run` would
+  # pick up that project's (or an activated) virtualenv. So clear the venv
+  # variables and run uv from $HOME; the guard reads the real working directory
+  # from the hook payload.
+  local hook_py="$PY" guard_arg
+  [ "$PY" = "uv run --no-project python" ] &&
+    hook_py='env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --no-project --directory "$HOME" python'
   if [ "$CLAUDE_DIR" = "$HOME/.claude" ]; then
-    guard_ref='$HOME/.claude/hooks/destructive-guard.py'
+    guard_arg='"$HOME/.claude/hooks/destructive-guard.py"'   # expanded when the hook runs
   else
-    guard_ref="$CLAUDE_DIR/hooks/destructive-guard.py"
+    printf -v guard_arg '%q' "$CLAUDE_DIR/hooks/destructive-guard.py"
   fi
   # Passed through the environment: Git Bash rewrites path-like arguments.
-  LZ_HOOK_CMD="$hook_py -I \"$guard_ref\"" $PY -I - "$SETTINGS" "$1" <<'PY'
-import json, os, re, sys
+  LZ_HOOK_CMD="$hook_py -I $guard_arg" $PY -I - "$SETTINGS" "$1" <<'PY'
+import json, os, sys
 path, action = sys.argv[1:3]
 cmd = os.environ["LZ_HOOK_CMD"]
+# Our hook ends with this installer's guard path; the second form is what
+# earlier versions of this installer wrote.
+endings = (" " + cmd.split(" -I ", 1)[1], ' "$HOME/.claude/hooks/destructive-guard.py"')
 data = {}
 if os.path.exists(path):
     raw = open(path, encoding="utf-8").read()
     data = json.loads(raw) if raw.strip() else {}
 pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
-ours = re.compile(r'[/\\]hooks[/\\]destructive-guard\.py"?\s*$')
-def is_ours(h):  # only the hook this installer manages, not similarly named ones
-    return bool(ours.search(h.get("command", "")))
+def is_ours(e, h):  # only the hook this installer manages, not similarly named ones
+    return e.get("matcher") == "Bash" and h.get("command", "").rstrip().endswith(endings)
 if action == "add":
-    guards = [h for e in pre if e.get("matcher") == "Bash" for h in e.get("hooks", []) if is_ours(h)]
+    guards = [h for e in pre for h in e.get("hooks", []) if is_ours(e, h)]
     if guards and all(h["command"] == cmd for h in guards):
         print("  ok      guard hook already registered"); sys.exit(0)
     if guards:  # registered earlier with another Python command: fix it in place
@@ -142,7 +146,7 @@ if action == "add":
 else:
     kept = []
     for e in pre:  # drop only our hook; keep other hooks sharing the entry
-        hooks = [h for h in e.get("hooks", []) if not is_ours(h)]
+        hooks = [h for h in e.get("hooks", []) if not is_ours(e, h)]
         if hooks or not e.get("hooks"):
             kept.append({**e, "hooks": hooks} if "hooks" in e else e)
     data["hooks"]["PreToolUse"] = kept
