@@ -90,6 +90,14 @@ both tools immediately. It:
   (`rm -rf ~`, force-pushing main) and asks before risky ones (`git reset
   --hard`, `DROP TABLE`). Skip it with `--no-hook`.
 
+It needs a working Python 3.8+. It tries `python3`, `python`, `py -3`, then
+`uv run --no-project python`, and uses the first one that actually runs, for
+both the install and the guard hook.
+
+**Windows:** run it from Git Bash, with Developer Mode on (Settings > System >
+For developers). Without Developer Mode, Git Bash quietly copies files
+instead of linking them, so the installer refuses to run until it's on.
+
 Anything it replaces goes to `~/.lz-stack-backups/`. Run it again any time.
 If you move the repo, re-run it so the links follow.
 `./install.sh --uninstall` removes everything it installed.
