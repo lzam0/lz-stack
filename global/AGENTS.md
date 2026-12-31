@@ -16,6 +16,17 @@ Edit it in the lz-stack repo only.
 - I use two AI providers: Claude (Claude Code) and OpenAI (Codex). There is no
   third, so a review means the other one of those two.
 
+## How to talk to me
+
+- Lead with the result, or the decision you need from me.
+- Use everyday words and short sentences. Explain an unfamiliar term once,
+  in a few words.
+- For a bigger update, cover: what's done, what's next, and what you need
+  from me.
+- Keep failed checks, risks and trade-offs visible. Simple doesn't mean
+  leaving out bad news.
+- Keep it short by default. I'll ask when I want more detail.
+
 ## Git, commits and PRs
 
 - No AI or model attribution anywhere in commits or PRs: no `Co-Authored-By`
@@ -82,6 +93,7 @@ interviews, how my projects are built. So don't make key decisions for me.
 | "second opinion" | `second-opinion` | The other provider reviews the change, in a loop until clean |
 | "walk me through it", "how does this work?" | `walk-me-through` | Explains a change or project in plain terms, with interview questions |
 | "catch me up" | `catch-up` | Where an old project stands and what to do next |
+| "overview", "status", "what needs me?" | `overview` | One-screen, plain view of every open chat; answer waiting questions in one place |
 | "settle chats", "which chat should I use?" | `settle-chats` | Settles finished T3 chats and opens new ones for what's next |
 | "set up agents", "write AGENTS.md" | `agent-docs` | Writes the project's AGENTS.md and CLAUDE.md |
 | "ship it", "open a PR", "merge it" | `ship` | Opens a PR back to the branch the work came from, watches checks and previews, merges when I say |
