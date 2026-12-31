@@ -31,12 +31,15 @@ done
 
 # Find a Python that actually runs. On Windows, `python3` and `python` can be
 # Microsoft Store placeholders that exist but only print "Python was not found",
-# so each candidate is run, not just looked up.
+# so each candidate is run, not just looked up. A Python inside a virtualenv
+# is skipped: it would vanish from PATH once the venv is deactivated, and the
+# hook command saved below must keep working in a fresh shell.
 find_python() {
   local cand
   for cand in "python3" "python" "py -3" "uv run --no-project python"; do
     # shellcheck disable=SC2086  # word splitting is intended ("py -3")
-    if $cand -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+    if (cd "$HOME" && env -u VIRTUAL_ENV -u CONDA_PREFIX $cand -c \
+        'import sys; sys.exit(sys.version_info < (3, 8) or sys.prefix != sys.base_prefix)') >/dev/null 2>&1; then
       PY="$cand"; return 0
     fi
   done
